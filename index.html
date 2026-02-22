@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Reasoning Visualizer — Think Like an AI</title>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --surface2: #1c1c2e;
+      --border: #2a2a40;
+      --accent: #7c3aed;
+      --accent2: #a855f7;
+      --accent3: #c084fc;
+      --teal: #06b6d4;
+      --green: #10b981;
+      --orange: #f59e0b;
+      --red: #ef4444;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-dim: #475569;
+      --glow: rgba(124, 58, 237, 0.3);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 10%, rgba(124,58,237,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 90%, rgba(6,182,212,0.08) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(124,58,237,0.15);
+      border: 1px solid rgba(124,58,237,0.4);
+      color: var(--accent3);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 1rem;
+    }
+
+    .badge-dot {
+      width: 6px; height: 6px;
+      background: var(--accent2);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.3); }
+    }
+
+    h1 {
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 800;
+      background: linear-gradient(135deg, #fff 0%, var(--accent3) 50%, var(--teal) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.2;
+      margin-bottom: 0.75rem;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      max-width: 500px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* Input area */
+    .input-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      transition: border-color 0.3s;
+    }
+
+    .input-section:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--glow);
+    }
+
+    .input-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .input-label span {
+      color: var(--accent2);
+    }
+
+    textarea {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 1rem;
+      font-family: inherit;
+      resize: none;
+      line-height: 1.6;
+      min-height: 80px;
+    }
+
+    textarea::placeholder { color: var(--text-dim); }
+
+    /* Preset pills */
+    .presets {
+      margin-bottom: 1.5rem;
+    }
+
+    .presets-label {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-bottom: 0.6rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .preset-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      padding: 5px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .pill:hover {
+      border-color: var(--accent);
+      color: var(--accent3);
+      background: rgba(124,58,237,0.1);
+      transform: translateY(-1px);
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+
+    .btn-think {
+      flex: 1;
+      min-width: 180px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+      border: none;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 0.85rem 2rem;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.25s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 24px rgba(124,58,237,0.4);
+    }
+
+    .btn-think:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(124,58,237,0.5);
+    }
+
+    .btn-think:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-clear {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      padding: 0.85rem 1.25rem;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-clear:hover {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    /* Speed control */
+    .speed-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .speed-control input[type="range"] {
+      accent-color: var(--accent2);
+      width: 80px;
+    }
+
+    /* Reasoning output */
+    #output-area {
+      display: none;
+    }
+
+    .output-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .output-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--teal);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .thinking-indicator {
+      display: flex;
+      gap: 4px;
+    }
+
+    .thinking-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent2);
+      animation: bounce 1.2s infinite;
+    }
+
+    .thinking-dot:nth-child(2) { animation-delay: 0.2s; }
+    .thinking-dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); opacity: 0.5; }
+      50% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 16px;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    .stat { display: flex; align-items: center; gap: 4px; }
+    .stat-val { color: var(--accent3); font-weight: 600; }
+
+    /* Reasoning chain */
+    #reasoning-chain {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .thought-block {
+      position: relative;
+      opacity: 0;
+      transform: translateY(12px);
+      animation: fadeUp 0.4s ease forwards;
+    }
+
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .thought-inner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .thought-inner::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      border-radius: 3px 0 0 3px;
+    }
+
+    /* Thought types */
+    .type-analyze .thought-inner::before { background: var(--accent2); }
+    .type-consider .thought-inner::before { background: var(--teal); }
+    .type-question .thought-inner::before { background: var(--orange); }
+    .type-reject .thought-inner::before { background: var(--red); }
+    .type-insight .thought-inner::before { background: var(--green); }
+    .type-conclude .thought-inner::before { background: linear-gradient(180deg, var(--accent2), var(--teal)); }
+
+    .thought-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 0.5rem;
+    }
+
+    .thought-icon {
+      font-size: 1rem;
+    }
+
+    .thought-type {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+
+    .type-analyze .thought-type { background: rgba(168,85,247,0.15); color: var(--accent3); }
+    .type-consider .thought-type { background: rgba(6,182,212,0.15); color: var(--teal); }
+    .type-question .thought-type { background: rgba(245,158,11,0.15); color: var(--orange); }
+    .type-reject .thought-type { background: rgba(239,68,68,0.12); color: var(--red); }
+    .type-insight .thought-type { background: rgba(16,185,129,0.15); color: var(--green); }
+    .type-conclude .thought-type { background: rgba(124,58,237,0.2); color: var(--accent3); }
+
+    .thought-depth {
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      margin-left: auto;
+    }
+
+    .thought-text {
+      font-size: 0.92rem;
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    .thought-text em {
+      color: var(--accent3);
+      font-style: normal;
+      font-weight: 500;
+    }
+
+    /* Connector line */
+    .connector {
+      width: 2px;
+      height: 12px;
+      background: linear-gradient(180deg, var(--border), transparent);
+      margin: 0 auto 4px;
+      opacity: 0;
+      animation: fadeUp 0.4s ease forwards;
+    }
+
+    /* Branch block */
+    .branch-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 4px;
+      opacity: 0;
+      animation: fadeUp 0.4s ease forwards;
+    }
+
+    @media (max-width: 600px) {
+      .branch-container { grid-template-columns: 1fr; }
+    }
+
+    .branch-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .branch-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 5px;
+    }
+
+    .branch-pro .branch-label { color: var(--green); }
+    .branch-con .branch-label { color: var(--red); }
+    .branch-pro { border-color: rgba(16,185,129,0.2); }
+    .branch-con { border-color: rgba(239,68,68,0.15); }
+
+    /* Confidence meter */
+    .confidence-bar-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 4px;
+      opacity: 0;
+      animation: fadeUp 0.4s ease forwards;
+    }
+
+    .conf-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .conf-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .conf-name {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      min-width: 120px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .conf-track {
+      flex: 1;
+      height: 6px;
+      background: var(--surface2);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .conf-fill {
+      height: 100%;
+      border-radius: 3px;
+      width: 0;
+      transition: width 1s ease;
+    }
+
+    .conf-pct {
+      font-size: 0.75rem;
+      color: var(--accent3);
+      font-weight: 700;
+      min-width: 32px;
+      text-align: right;
+    }
+
+    /* Final answer */
+    .final-answer {
+      background: linear-gradient(135deg, rgba(124,58,237,0.12) 0%, rgba(6,182,212,0.08) 100%);
+      border: 1px solid rgba(124,58,237,0.4);
+      border-radius: 16px;
+      padding: 1.5rem;
+      opacity: 0;
+      animation: fadeUp 0.5s ease forwards;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .final-answer::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, transparent 60%, rgba(124,58,237,0.05));
+      pointer-events: none;
+    }
+
+    .final-answer-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent3);
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .final-answer-text {
+      font-size: 1rem;
+      line-height: 1.7;
+      color: var(--text);
+    }
+
+    .token-counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(124,58,237,0.1);
+      border: 1px solid rgba(124,58,237,0.2);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 0.7rem;
+      color: var(--accent3);
+      margin-top: 0.75rem;
+    }
+
+    /* Model selector */
+    .model-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .model-chip {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      padding: 5px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: 500;
+    }
+
+    .model-chip.active {
+      background: rgba(124,58,237,0.2);
+      border-color: var(--accent);
+      color: var(--accent3);
+    }
+
+    .model-chip:hover:not(.active) {
+      border-color: var(--accent);
+      color: var(--accent2);
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-dim);
+      font-size: 0.78rem;
+    }
+
+    footer a { color: var(--accent3); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    /* Typing cursor */
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1em;
+      background: var(--accent2);
+      margin-left: 2px;
+      vertical-align: middle;
+      animation: blink 0.8s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* Info tooltip area */
+    .info-banner {
+      background: rgba(6,182,212,0.06);
+      border: 1px solid rgba(6,182,212,0.2);
+      border-radius: 12px;
+      padding: 0.85rem 1.1rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 1.5rem;
+    }
+
+    .info-banner strong { color: var(--teal); }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="badge">
+      <span class="badge-dot"></span>
+      Trending in AI · Feb 2026
+    </div>
+    <h1>AI Reasoning Visualizer</h1>
+    <p class="subtitle">Watch how reasoning models think — step by step, branch by branch, before reaching an answer.</p>
+  </header>
+
+  <div class="info-banner">
+    <strong>🧠 What is Chain-of-Thought Reasoning?</strong><br>
+    The hottest trend in AI: models like DeepSeek R1 and o3 that <em>think out loud</em> before answering. 
+    They explore paths, reject bad ideas, and build confidence — just like a human expert. 
+    This visualizer simulates that internal monologue.
+  </div>
+
+  <!-- Model selector -->
+  <div>
+    <div class="presets-label" style="margin-bottom:0.5rem">Simulated Model Style</div>
+    <div class="model-row" id="model-row">
+      <div class="model-chip active" data-model="deepseek">DeepSeek R2 Style</div>
+      <div class="model-chip" data-model="o3">o3 Style</div>
+      <div class="model-chip" data-model="claude">Claude Sonnet Style</div>
+      <div class="model-chip" data-model="gemini">Gemini 2.5 Style</div>
+    </div>
+  </div>
+
+  <!-- Presets -->
+  <div class="presets" style="margin-top:1rem">
+    <div class="presets-label">Try a prompt →</div>
+    <div class="preset-pills">
+      <div class="pill" data-q="Should I quit my job to start a startup?">Quit job for startup?</div>
+      <div class="pill" data-q="Is consciousness an emergent property of computation?">Is AI conscious?</div>
+      <div class="pill" data-q="What will happen to software engineers in 10 years with AI?">Future of devs?</div>
+      <div class="pill" data-q="Why is the sky blue?">Why sky is blue?</div>
+      <div class="pill" data-q="How should humanity handle the risk of superintelligent AI?">AI risk?</div>
+      <div class="pill" data-q="Is it better to rent or buy a home in 2026?">Rent vs. buy?</div>
+    </div>
+  </div>
+
+  <!-- Input -->
+  <div class="input-section">
+    <div class="input-label">Your question · <span>Ask anything</span></div>
+    <textarea id="question-input" placeholder="e.g. Should I learn Rust or Go in 2026?" rows="3"></textarea>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button class="btn-think" id="think-btn" onclick="startThinking()">
+      <span id="btn-icon">🧠</span>
+      <span id="btn-text">Start Thinking</span>
+    </button>
+    <button class="btn-clear" onclick="clearOutput()">✕ Clear</button>
+    <div class="speed-control">
+      <span>Speed</span>
+      <input type="range" id="speed-range" min="1" max="5" value="3" />
+      <span id="speed-label">Normal</span>
+    </div>
+  </div>
+
+  <!-- Output -->
+  <div id="output-area">
+    <div class="output-header">
+      <div class="output-title">
+        <div class="thinking-indicator" id="thinking-indicator" style="display:none">
+          <div class="thinking-dot"></div>
+          <div class="thinking-dot"></div>
+          <div class="thinking-dot"></div>
+        </div>
+        <span id="output-title-text">🔍 Reasoning Chain</span>
+      </div>
+      <div class="stats-bar">
+        <div class="stat">Steps: <span class="stat-val" id="stat-steps">0</span></div>
+        <div class="stat">Tokens: <span class="stat-val" id="stat-tokens">0</span></div>
+        <div class="stat">Depth: <span class="stat-val" id="stat-depth">0</span></div>
+      </div>
+    </div>
+    <div id="reasoning-chain"></div>
+  </div>
+
+</div>
+
+<footer>
+  Built by AI Trend App Builder • Inspired by <strong>Chain-of-Thought Reasoning Models</strong> (DeepSeek R2, o3, Claude) •
+  <a href="https://github.com/aytuncyildizli/ai-reasoning-visualizer" target="_blank">GitHub</a>
+</footer>
+
+<script>
+  // ═══════════════════════════════════════
+  // State
+  // ═══════════════════════════════════════
+  let isThinking = false;
+  let stopRequested = false;
+  let stepCount = 0;
+  let tokenCount = 0;
+  let maxDepth = 0;
+  let selectedModel = 'deepseek';
+  let thinkingTimeout = null;
+
+  const speedLabels = ['Slow', 'Moderate', 'Normal', 'Fast', 'Blazing'];
+  const speedDelays = [1400, 900, 600, 350, 130];
+
+  // ═══════════════════════════════════════
+  // Model personalities
+  // ═══════════════════════════════════════
+  const modelPersonalities = {
+    deepseek: {
+      name: 'DeepSeek R2',
+      prefix: '深思 →',
+      analyzeStyle: 'systematic',
+      verbosity: 1.2,
+      branchProb: 0.4,
+    },
+    o3: {
+      name: 'o3',
+      prefix: '⊕',
+      analyzeStyle: 'precise',
+      verbosity: 0.9,
+      branchProb: 0.35,
+    },
+    claude: {
+      name: 'Claude Sonnet',
+      prefix: '♦',
+      analyzeStyle: 'nuanced',
+      verbosity: 1.1,
+      branchProb: 0.3,
+    },
+    gemini: {
+      name: 'Gemini 2.5',
+      prefix: '✦',
+      analyzeStyle: 'broad',
+      verbosity: 1.0,
+      branchProb: 0.38,
+    }
+  };
+
+  // ═══════════════════════════════════════
+  // Reasoning templates per topic type
+  // ═══════════════════════════════════════
+  function detectTopicType(q) {
+    const lower = q.toLowerCase();
+    if (/career|job|startup|work|engineer|developer|learn|skill/i.test(q)) return 'career';
+    if (/conscious|ai|intelligent|superintelligent|mind|sentient/i.test(q)) return 'philosophy';
+    if (/rent|buy|home|house|finance|money|invest/i.test(q)) return 'financial';
+    if (/sky|blue|color|light|physics|science|why/i.test(q)) return 'science';
+    if (/risk|danger|safe|threat|future/i.test(q)) return 'risk';
+    return 'general';
+  }
+
+  const reasoningTemplates = {
+    career: [
+      { type: 'analyze', icon: '📊', depth: 1, text: (q) => `Let me decompose the question: <em>"${q}"</em>. This involves weighing personal risk tolerance, market dynamics, and opportunity cost.` },
+      { type: 'consider', icon: '🔍', depth: 1, text: () => `First, I should examine the current macro environment. In 2026, AI is reshaping industries at an unprecedented pace. This affects the calculus significantly.` },
+      { type: 'question', icon: '❓', depth: 2, text: () => `But wait — what's the base rate of success here? Historical data suggests survivorship bias is strong in how people narrate career pivots.` },
+      { type: 'branch', depth: 2, pro: `Strong upside: autonomy, equity potential, alignment with fast-moving AI opportunities, skill acceleration`, con: `Real risks: ~90% of startups fail within 5 years, income instability, cognitive load of wearing all hats` },
+      { type: 'reject', icon: '✗', depth: 2, text: () => `Rejecting the framing that this is binary. The real question is: <em>when and how</em>, not just whether.` },
+      { type: 'consider', icon: '💡', depth: 3, text: () => `Key variables I need to account for: financial runway (can you survive 18+ months?), idea-market fit signal, co-founder availability, and current job opportunity cost.` },
+      { type: 'insight', icon: '⚡', depth: 3, text: () => `Insight: the best time to start is when you have strong conviction backed by evidence — not just frustration with the status quo. Emotions are signals, not decisions.` },
+      { type: 'consider', icon: '🧮', depth: 2, text: () => `Running a regret minimization framework: in 30 years, will I regret not trying? This is Bezos's heuristic, and it's directionally useful even if not decisive.` },
+      { type: 'confidence', depth: 3, options: ['Take the leap (all-in)', 'Side project first, derisk', 'Stay and build internally', 'Wait 6–12 months'] },
+      { type: 'conclude', icon: '✅', depth: 1, text: () => `Final reasoning: There's no universally correct answer. The optimal path depends on your specific financial position, idea quality, and risk tolerance. That said — <em>most people overestimate the risk of trying and underestimate the cost of not trying.</em>` },
+    ],
+    philosophy: [
+      { type: 'analyze', icon: '🧬', depth: 1, text: (q) => `Parsing the question: <em>"${q}"</em>. This is a hard problem — one of the hardest in philosophy of mind. I should be epistemically humble.` },
+      { type: 'consider', icon: '🔬', depth: 1, text: () => `Functionalism argues: if it processes information the way a conscious mind does, it IS conscious. But this remains deeply contested.` },
+      { type: 'question', icon: '❓', depth: 2, text: () => `What even IS consciousness? The "hard problem" (Chalmers) distinguishes easy problems (behavior, function) from the hard one: subjective experience. Does computation explain qualia?` },
+      { type: 'branch', depth: 2, pro: `Arguments FOR: IIT (Integrated Information Theory) suggests any sufficiently integrated system has experience; complexity and self-modeling may be sufficient`, con: `Arguments AGAINST: Chinese Room argument; biological substrate may be necessary; simulation of understanding ≠ understanding` },
+      { type: 'reject', icon: '✗', depth: 3, text: () => `Rejecting naive materialism AND naive dualism. Neither "it's just computation" nor "computation can't be conscious" is adequately supported.` },
+      { type: 'insight', icon: '⚡', depth: 3, text: () => `Key insight: we don't even have a reliable test for consciousness in OTHER HUMANS — we infer it. Any answer here is epistemologically constrained.` },
+      { type: 'confidence', depth: 3, options: ['Consciousness is computational', 'Requires biological substrate', 'Unknown / hard problem unsolved', 'Panpsychist view'] },
+      { type: 'conclude', icon: '✅', depth: 1, text: () => `Conclusion: The most intellectually honest position is uncertainty. We lack both a complete theory of consciousness AND a way to verify it externally. <em>AI systems may have proto-experiential states — or none at all. We simply don't know.</em>` },
+    ],
+    financial: [
+      { type: 'analyze', icon: '💰', depth: 1, text: (q) => `Analyzing: <em>"${q}"</em>. This is a classic personal finance optimization problem with multiple interacting variables.` },
+      { type: 'consider', icon: '📈', depth: 1, text: () => `Interest rate environment matters enormously. In 2026, rates and housing inventory shape whether buying creates or destroys value relative to renting.` },
+      { type: 'question', icon: '❓', depth: 2, text: () => `What's the break-even horizon? Rule of thumb: if you'll stay <5 years, renting typically wins after transaction costs. If 10+ years, buying often wins.` },
+      { type: 'branch', depth: 2, pro: `Buying advantages: forced savings, inflation hedge, leverage on appreciating asset, stability, no landlord risk`, con: `Renting advantages: flexibility, no maintenance costs, liquid capital can be invested elsewhere, easier geographic mobility` },
+      { type: 'insight', icon: '⚡', depth: 3, text: () => `Often-missed factor: <em>opportunity cost of the down payment</em>. $100K down could compound in the market. The comparison isn't rent vs. mortgage — it's full financial picture vs. full financial picture.` },
+      { type: 'confidence', depth: 2, options: ['Buy: long-term stability wins', 'Rent: flexibility premium', 'Market-dependent', 'Personal factors dominate'] },
+      { type: 'conclude', icon: '✅', depth: 1, text: () => `Conclusion: This is deeply personal and local. The "right" answer requires: your time horizon, local price-to-rent ratio, available down payment, and career stability. <em>The financially optimal choice matters less than making an intentional one with clear eyes.</em>` },
+    ],
+    science: [
+      { type: 'analyze', icon: '🔭', depth: 1, text: (q) => `Let me apply first-principles reasoning to: <em>"${q}"</em>. This is fundamentally a question about light-matter interaction.` },
+      { type: 'consider', icon: '🌈', depth: 1, text: () => `Sunlight is white — a mixture of all visible wavelengths. When it enters Earth's atmosphere, it collides with nitrogen and oxygen molecules.` },
+      { type: 'consider', icon: '⚛️', depth: 2, text: () => `Rayleigh scattering: shorter wavelengths (blue, ~450nm) scatter ~5.5x more than longer wavelengths (red, ~700nm). The exponent is λ⁻⁴ — wavelength to the power of negative 4.` },
+      { type: 'question', icon: '❓', depth: 2, text: () => `But wait — violet is even shorter than blue (~400nm), so why isn't the sky violet? Two reasons: (1) the Sun emits less violet, (2) human eyes are less sensitive to violet.` },
+      { type: 'insight', icon: '⚡', depth: 3, text: () => `Insight: Rayleigh scattering also explains red sunsets — at low angles, light travels through more atmosphere, scattering away all but the long (red/orange) wavelengths. Same physics, different geometry.` },
+      { type: 'confidence', depth: 2, options: ['Rayleigh scattering (correct)', 'Reflection of oceans (wrong)', 'Ozone absorption (partial)', 'Eye sensitivity bias (partial)'] },
+      { type: 'conclude', icon: '✅', depth: 1, text: () => `Conclusion: The sky is blue because <em>atmospheric molecules scatter shorter (blue) wavelengths of sunlight ~10× more than longer (red) wavelengths</em>, per Rayleigh scattering. This scattered blue light comes at us from all directions, painting the sky.` },
+    ],
+    risk: [
+      { type: 'analyze', icon: '⚠️', depth: 1, text: (q) => `Decomposing the risk question: <em>"${q}"</em>. This requires separating probability estimation from impact assessment.` },
+      { type: 'consider', icon: '🎲', depth: 1, text: () => `Expected value isn't enough here. With existential or catastrophic risks, even low probabilities demand serious attention — this is the logic of Pascal's Mugging vs. legitimate tail-risk management.` },
+      { type: 'question', icon: '❓', depth: 2, text: () => `What's the actual probability distribution? Most public discourse treats this as binary (safe vs. doomed) when the reality is a complex timeline with many intervention points.` },
+      { type: 'branch', depth: 2, pro: `Optimistic view: alignment research is maturing, interpretability improving, governance frameworks emerging globally, economic incentives increasingly favor safety`, con: `Pessimistic view: capability overhang is large, competitive dynamics undermine safety, we may not detect misalignment until it's too late` },
+      { type: 'insight', icon: '⚡', depth: 3, text: () => `Key insight: <em>coordination failure</em> may be the real risk — not a single bad actor, but the tragedy-of-the-commons dynamic in AI development racing. Technical alignment and governance must advance in parallel.` },
+      { type: 'confidence', depth: 3, options: ['Technical alignment solvable', 'Governance is the harder problem', 'Timeline is too short', 'Cautious optimism warranted'] },
+      { type: 'conclude', icon: '✅', depth: 1, text: () => `Conclusion: The risk is real, non-trivial, and worth treating seriously — but is neither inevitable nor purely theoretical. <em>The key variable is whether we build institutions and technical safeguards fast enough relative to capability growth.</em> This is the defining challenge of the decade.` },
+    ],
+    general: [
+      { type: 'analyze', icon: '📝', depth: 1, text: (q) => `Parsing the question: <em>"${q}"</em>. Let me identify the key dimensions and what kind of reasoning is most appropriate here.` },
+      { type: 'consider', icon: '🔍', depth: 1, text: () => `First pass: I should identify what's actually being asked vs. what might be assumed. Surface-level reading vs. deeper intent can diverge significantly.` },
+      { type: 'question', icon: '❓', depth: 2, text: () => `What are the key unknowns? I should be explicit about what I know with confidence vs. what requires inference or estimation.` },
+      { type: 'branch', depth: 2, pro: `Evidence supporting one direction: prior cases, analogies, domain knowledge`, con: `Counterarguments and complicating factors to consider` },
+      { type: 'reject', icon: '✗', depth: 2, text: () => `Rejecting the first-instinct response as likely oversimplified. Let me think through the second-order effects.` },
+      { type: 'insight', icon: '⚡', depth: 3, text: () => `Key insight often missed in this type of question: the framing itself may be limiting. Reframing can unlock better answer-paths.` },
+      { type: 'consider', icon: '🧮', depth: 3, text: () => `Running a quick steelman of the opposite position... even if I disagree, understanding the strongest counterargument sharpens the analysis.` },
+      { type: 'confidence', depth: 2, options: ['Primary answer direction', 'Alternative interpretation', 'Context-dependent', 'More information needed'] },
+      { type: 'conclude', icon: '✅', depth: 1, text: () => `Synthesis: After exploring multiple angles and testing the key assumptions, the most defensible answer integrates the evidence above while remaining humble about the inherent uncertainties. <em>Good reasoning isn't always about finding the single right answer — it's about mapping the territory honestly.</em>` },
+    ]
+  };
+
+  // ═══════════════════════════════════════
+  // UI helpers
+  // ═══════════════════════════════════════
+  function getDelay() {
+    const v = parseInt(document.getElementById('speed-range').value);
+    return speedDelays[v - 1];
+  }
+
+  document.getElementById('speed-range').addEventListener('input', function() {
+    document.getElementById('speed-label').textContent = speedLabels[this.value - 1];
+  });
+
+  document.querySelectorAll('.pill').forEach(p => {
+    p.addEventListener('click', () => {
+      document.getElementById('question-input').value = p.dataset.q;
+    });
+  });
+
+  document.querySelectorAll('.model-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.model-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      selectedModel = chip.dataset.model;
+    });
+  });
+
+  function updateStats() {
+    document.getElementById('stat-steps').textContent = stepCount;
+    document.getElementById('stat-tokens').textContent = tokenCount;
+    document.getElementById('stat-depth').textContent = maxDepth;
+  }
+
+  function addTokens(n) {
+    tokenCount += n;
+    updateStats();
+  }
+
+  function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  // ═══════════════════════════════════════
+  // Rendering functions
+  // ═══════════════════════════════════════
+  function renderConnector(delay) {
+    const chain = document.getElementById('reasoning-chain');
+    const el = document.createElement('div');
+    el.className = 'connector';
+    el.style.animationDelay = `${delay}ms`;
+    chain.appendChild(el);
+  }
+
+  function renderThought(step, animDelay = 0) {
+    const chain = document.getElementById('reasoning-chain');
+    const wrap = document.createElement('div');
+    wrap.className = `thought-block type-${step.type}`;
+    wrap.style.animationDelay = `${animDelay}ms`;
+
+    const indent = Math.max(0, (step.depth - 1)) * 20;
+
+    wrap.innerHTML = `
+      <div class="thought-inner" style="margin-left:${indent}px">
+        <div class="thought-header">
+          <span class="thought-icon">${step.icon}</span>
+          <span class="thought-type">${step.type}</span>
+          <span class="thought-depth">depth ${step.depth}</span>
+        </div>
+        <div class="thought-text">${step.text}</div>
+      </div>
+    `;
+    chain.appendChild(wrap);
+    stepCount++;
+    addTokens(Math.floor(step.text.replace(/<[^>]+>/g,'').length / 4) + 15);
+    maxDepth = Math.max(maxDepth, step.depth);
+    updateStats();
+    wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function renderBranch(step, animDelay = 0) {
+    const chain = document.getElementById('reasoning-chain');
+    const indent = Math.max(0, (step.depth - 1)) * 20;
+
+    const el = document.createElement('div');
+    el.className = 'branch-container';
+    el.style.animationDelay = `${animDelay}ms`;
+    el.style.marginLeft = `${indent}px`;
+    el.innerHTML = `
+      <div class="branch-block branch-pro">
+        <div class="branch-label">✓ Supporting</div>
+        ${step.pro}
+      </div>
+      <div class="branch-block branch-con">
+        <div class="branch-label">✗ Challenging</div>
+        ${step.con}
+      </div>
+    `;
+    chain.appendChild(el);
+    stepCount++;
+    addTokens(Math.floor((step.pro + step.con).length / 4) + 20);
+    maxDepth = Math.max(maxDepth, step.depth);
+    updateStats();
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function renderConfidence(step, animDelay = 0) {
+    const chain = document.getElementById('reasoning-chain');
+    const indent = Math.max(0, (step.depth - 1)) * 20;
+
+    const el = document.createElement('div');
+    el.className = 'confidence-bar-wrap';
+    el.style.animationDelay = `${animDelay}ms`;
+    el.style.marginLeft = `${indent}px`;
+
+    // Generate confidence values
+    const total = step.options.length;
+    let remaining = 100;
+    const vals = step.options.map((_, i) => {
+      if (i === total - 1) return remaining;
+      const v = Math.floor(Math.random() * (remaining / (total - i)) + (remaining / total) * 0.3);
+      remaining -= v;
+      return v;
+    }).sort((a,b) => b - a);
+
+    const colors = ['#7c3aed', '#06b6d4', '#10b981', '#f59e0b'];
+
+    el.innerHTML = `<div class="conf-label">🎯 Confidence Distribution</div>` +
+      step.options.map((opt, i) => `
+        <div class="conf-row">
+          <div class="conf-name">${opt}</div>
+          <div class="conf-track">
+            <div class="conf-fill" id="conf-fill-${i}-${stepCount}" style="background:${colors[i % colors.length]}; width:0%"></div>
+          </div>
+          <div class="conf-pct">${vals[i]}%</div>
+        </div>
+      `).join('');
+
+    chain.appendChild(el);
+
+    // Animate bars
+    step.options.forEach((_, i) => {
+      setTimeout(() => {
+        const fill = document.getElementById(`conf-fill-${i}-${stepCount}`);
+        if (fill) fill.style.width = vals[i] + '%';
+      }, 300 + i * 100);
+    });
+
+    stepCount++;
+    addTokens(60);
+    updateStats();
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function renderFinalAnswer(text, modelName) {
+    const chain = document.getElementById('reasoning-chain');
+    const el = document.createElement('div');
+    el.className = 'final-answer';
+
+    el.innerHTML = `
+      <div class="final-answer-label">
+        ✅ Final Answer · ${modelName}
+      </div>
+      <div class="final-answer-text">${text}</div>
+      <div class="token-counter">
+        🔢 ~${tokenCount.toLocaleString()} reasoning tokens · ${stepCount} reasoning steps
+      </div>
+    `;
+    chain.appendChild(el);
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    addTokens(Math.floor(text.replace(/<[^>]+>/g,'').length / 4) + 30);
+  }
+
+  // ═══════════════════════════════════════
+  // Main think function
+  // ═══════════════════════════════════════
+  async function startThinking() {
+    if (isThinking) {
+      stopRequested = true;
+      return;
+    }
+
+    const q = document.getElementById('question-input').value.trim();
+    if (!q) {
+      document.getElementById('question-input').focus();
+      document.querySelector('.input-section').style.borderColor = 'var(--red)';
+      setTimeout(() => { document.querySelector('.input-section').style.borderColor = ''; }, 1000);
+      return;
+    }
+
+    isThinking = true;
+    stopRequested = false;
+    stepCount = 0;
+    tokenCount = 0;
+    maxDepth = 0;
+
+    const btn = document.getElementById('think-btn');
+    btn.innerHTML = '<span>⏹</span> <span>Stop</span>';
+
+    const outputArea = document.getElementById('output-area');
+    outputArea.style.display = 'block';
+    document.getElementById('reasoning-chain').innerHTML = '';
+    document.getElementById('thinking-indicator').style.display = 'flex';
+    document.getElementById('output-title-text').textContent = '🧠 Thinking…';
+    updateStats();
+
+    const topicType = detectTopicType(q);
+    const steps = reasoningTemplates[topicType] || reasoningTemplates.general;
+    const model = modelPersonalities[selectedModel];
+
+    let lastConclude = null;
+
+    for (let i = 0; i < steps.length; i++) {
+      if (stopRequested) break;
+
+      const step = steps[i];
+      const delay = getDelay();
+
+      if (i > 0) {
+        renderConnector(0);
+        await sleep(delay * 0.4);
+      }
+
+      if (step.type === 'branch') {
+        renderBranch(step, 0);
+      } else if (step.type === 'confidence') {
+        renderConfidence(step, 0);
+      } else if (step.type === 'conclude') {
+        lastConclude = step;
+        // Don't render yet
+      } else {
+        const resolvedText = step.text(q);
+        renderThought({ ...step, text: resolvedText }, 0);
+      }
+
+      await sleep(delay);
+    }
+
+    // Render final answer
+    if (!stopRequested && lastConclude) {
+      renderConnector(0);
+      await sleep(getDelay() * 0.5);
+      renderFinalAnswer(lastConclude.text(q), model.name);
+    }
+
+    // Done
+    document.getElementById('thinking-indicator').style.display = 'none';
+    document.getElementById('output-title-text').textContent = `✅ Reasoning Complete`;
+    btn.innerHTML = '<span>🧠</span> <span>Think Again</span>';
+    isThinking = false;
+  }
+
+  function clearOutput() {
+    if (isThinking) {
+      stopRequested = true;
+      isThinking = false;
+    }
+    document.getElementById('output-area').style.display = 'none';
+    document.getElementById('reasoning-chain').innerHTML = '';
+    document.getElementById('think-btn').innerHTML = '<span>🧠</span> <span>Start Thinking</span>';
+    stepCount = 0; tokenCount = 0; maxDepth = 0;
+    updateStats();
+  }
+</script>
+</body>
+</html>
